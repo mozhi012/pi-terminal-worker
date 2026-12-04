@@ -5,6 +5,9 @@
   "type": "module",
   "main": "./dist/extension.js",
   "types": "./dist/extension.d.ts",
+  "bin": {
+    "pi-terminal-worker-mcp": "dist/mcp-server.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/extension.d.ts",

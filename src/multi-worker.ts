@@ -24,7 +24,7 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
+import { Type } from "./json-schema.js";
 import {
   ControllerManager,
   DEFAULT_WORKER_PROVIDER,

@@ -10,7 +10,7 @@ import type {
   ExtensionContext,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { Type } from "typebox";
+import { Type } from "./json-schema.js";
 import {
   PROTOCOL_VERSION,
   MAX_INBOX_EVENTS,

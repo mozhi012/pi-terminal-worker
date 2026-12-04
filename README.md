@@ -208,6 +208,24 @@ Worker 窗口是完整交互 Pi，可用 Pi 原生命令调整模型与思考级
 
 状态栏只展示汇总计数，例如 `Workers 3 | running 2 | review 1 | issue 0`。除工具结束、`turn_end`、`agent_settled` 与 `session_*` 事件触发刷新外，会话活跃期间还会以 1 秒（`WORKER_STATUS_POLL_INTERVAL_MS`）短周期轮询兜底，确保主 Pi 空闲时到达的异步报告/断连也能及时刷新；定时器不阻止进程退出，会话关闭时清理。
 
+## 在 Claude Code 中作为主控使用
+
+包内附带一个零依赖的 MCP stdio 服务 `dist/mcp-server.js`，让 Claude Code（或其他 MCP 客户端）担任 L0 主控。Worker / lead 仍是加载本扩展的完整交互式 Pi，管道协议、`team.yaml`、`allowedPaths` 和权限护栏都不变；lead 照常可以派发 L2。
+
+注册（路径换成本机的安装位置，`pi install` 装在 `~/.pi/agent/npm/node_modules/@mozhi0012/pi-terminal-worker`）：
+
+```bash
+claude mcp add --scope user pi-worker -- node C:/Users/<you>/.pi/agent/npm/node_modules/@mozhi0012/pi-terminal-worker/dist/mcp-server.js
+```
+
+工具名为 `mcp__pi-worker__worker_start` 等 7 个，参数与 Pi 版一致（包括 `team` / `teamRole`）。与 Pi 版的差异：
+
+- **没有自动唤醒**。Worker 事件不会唤醒 Claude Code，主控要调用 `worker_wait` 阻塞等待（单次最长 600000ms，返回 `wait_timeout` 且 Worker 仍在运行时再调用）。`worker_wait` 会长时间占用一次工具调用，需要把 Claude Code 的 `MCP_TOOL_TIMEOUT` 调到不小于等待时长，例如 `MCP_TOOL_TIMEOUT=700000`。
+- **可选 channel 推送（研究预览）**：设置 `PI_TERMINAL_WORKER_MCP_CHANNEL=1` 后，服务会声明 `claude/channel` 能力，把关键事件转发为 `notifications/claude/channel`。这要求 Claude Code 用 `--dangerously-load-development-channels` 启动，并使用 claude.ai 或 Console 认证；条件不满足时事件会被静默丢弃，仍需 `worker_wait`。
+- 参数在分发前按工具 schema 校验，非法参数直接返回错误，不进入协调器。`worker_close` 同样不允许 `force`。
+- 没有 `/worker-status`、`/worker-forget` 等人工命令和状态栏。需要强制解除占位时，重启 Claude Code 会话（MCP 服务随之退出并尽力关闭所有 Worker）。
+- 不要让 MCP 服务指向开发目录，同时又用 `pi install` 安装了本包：Worker Pi 会同时加载两份扩展，报 `Tool "worker_report" conflicts`。
+
 ## 限制
 
 - 支持 Windows 和 Linux。Linux 需安装 herdr（在其 pane 内运行）或 tmux；不包含 Linux 图形终端后端。macOS 未专门验证。
